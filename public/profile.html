@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Developer Profile — Kodo</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <style>
+    .profile-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4.5rem;
+    }
+
+    .profile-hero {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .profile-name {
+      font-size: clamp(2.2rem, 4.5vw, 3.2rem);
+      margin: 0.35rem 0 0.25rem;
+    }
+
+    .social-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 1rem;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .bento-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 1.35rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .kpi-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 600;
+      margin: 0.3rem 0 0.15rem;
+      line-height: 1.1;
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    /* Heatmap */
+    .heatmap-wrapper {
+      overflow-x: auto;
+      padding: 0.25rem 0 0.4rem;
+    }
+
+    .heatmap-grid {
+      display: grid;
+      grid-template-rows: repeat(7, 13px);
+      grid-auto-flow: column;
+      grid-auto-columns: 13px;
+      gap: 4px;
+      width: max-content;
+    }
+
+    .heat-cell {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .lvl-1 { background: rgba(15, 118, 110, 0.28); border-color: rgba(15, 118, 110, 0.35); }
+    .lvl-2 { background: rgba(15, 118, 110, 0.54); border-color: rgba(15, 118, 110, 0.6); }
+    .lvl-3 { background: rgba(15, 118, 110, 0.80); border-color: rgba(15, 118, 110, 0.85); }
+    .lvl-4 { background: #0F766E; border-color: #0F766E; }
+
+    [data-theme="dark"] .lvl-1 { background: rgba(45, 212, 191, 0.25); border-color: rgba(45, 212, 191, 0.35); }
+    [data-theme="dark"] .lvl-2 { background: rgba(45, 212, 191, 0.50); border-color: rgba(45, 212, 191, 0.58); }
+    [data-theme="dark"] .lvl-3 { background: rgba(45, 212, 191, 0.76); border-color: rgba(45, 212, 191, 0.82); }
+    [data-theme="dark"] .lvl-4 { background: #2DD4BF; border-color: #2DD4BF; }
+
+    .platforms-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 1rem;
+      margin-top: 1.25rem;
+    }
+
+    .platform-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-hairline);
+      text-decoration: none;
+    }
+
+    .state-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      margin-top: 2rem;
+    }
+
+    @media (max-width: 860px) {
+      .kpi-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .profile-hero {
+        padding: 1.4rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .kpi-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <a href="index.html" class="brand-wordmark">Kodo<span>.</span></a>
+    <div class="topbar-actions">
+      <a href="dashboard.html" class="btn btn-outline" style="font-size: 0.82rem; padding: 0.5rem 0.9rem;">
+        My Dashboard
+      </a>
+      <button id="themeToggle" class="btn-icon" aria-label="Toggle theme">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="profile-shell">
+    <!-- Loading / Error State -->
+    <div id="stateBox" class="state-box">
+      <p style="color: var(--text-secondary);">Loading developer profile...</p>
+    </div>
+
+    <!-- Populated Profile Content -->
+    <div id="profileContent" style="display: none;">
+      <section class="profile-hero">
+        <div style="max-width: 680px;">
+          <div class="eyebrow-tag" id="pCollegeBatch">CS Engineer</div>
+          <h1 class="editorial-heading profile-name" id="pName">Developer</h1>
+          <p style="color: var(--text-secondary); font-size: 0.96rem;" id="pHeadline"></p>
+
+          <div class="social-pills" id="pSocialLinks"></div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;">
+          <button type="button" id="copyLinkBtn" class="btn btn-primary" style="font-size: 0.84rem;">
+            Copy Profile Link
+          </button>
+          <span class="mono-metric" style="font-size: 0.74rem; color: var(--text-muted);" id="pHandleTag"></span>
+        </div>
+      </section>
+
+      <!-- Top Summary Metrics -->
+      <section class="kpi-row">
+        <div class="bento-card">
+          <div class="kpi-label">Total Solved</div>
+          <div class="kpi-value mono-metric" id="pTotalSolved">0</div>
+          <div class="kpi-sub">Verified problem count</div>
+        </div>
+
+        <div class="bento-card">
+          <div class="kpi-label">Active Streak</div>
+          <div class="kpi-value mono-metric" id="pStreak">0d</div>
+          <div class="kpi-sub">Consistency streak</div>
+        </div>
+
+        <div class="bento-card">
+          <div class="kpi-label">Peak Rating</div>
+          <div class="kpi-value mono-metric" id="pRating">—</div>
+          <div class="kpi-sub" id="pRatingPlatform">Contest rating</div>
+        </div>
+
+        <div class="bento-card">
+          <div class="kpi-label">GitHub &amp; HR Stars</div>
+          <div class="kpi-value mono-metric" id="pRepos">0</div>
+          <div class="kpi-sub" id="pStarsSub">0 GitHub stars</div>
+        </div>
+      </section>
+
+      <!-- Activity Heatmap -->
+      <section class="bento-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.65rem;">
+          <h2 class="editorial-heading" style="font-size: 1.55rem;">Recent Coding Activity</h2>
+          <span class="mono-metric" style="font-size:0.75rem; color:var(--text-secondary);" id="pHeatHover">Hover over a day square</span>
+        </div>
+        <div class="heatmap-wrapper">
+          <div id="pHeatmapGrid" class="heatmap-grid"></div>
+        </div>
+      </section>
+
+      <!-- Connected Platforms Breakdown -->
+      <section class="platforms-grid" id="pPlatformCards"></section>
+    </div>
+  </main>
+
+  <script>
+    const savedTheme = localStorage.getItem('kodo-theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('kodo-theme', next);
+    });
+  </script>
+
+  <script type="module">
+    import { auth, db } from "./js/firebase-config.js";
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { doc, getDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const stateBox = document.getElementById("stateBox");
+    const profileContent = document.getElementById("profileContent");
+
+    function showError(title, desc) {
+      stateBox.innerHTML = `
+        <h2 class="editorial-heading" style="font-size: 2rem; margin-bottom: 0.4rem;">${title}</h2>
+        <p style="color: var(--text-secondary); margin-bottom: 1.25rem;">${desc}</p>
+        <a href="index.html" class="btn btn-primary">Back to Kodo Home</a>
+      `;
+    }
+
+    function build140Fallback() {
+      const days = [];
+      const today = new Date();
+      today.setUTCHours(0, 0, 0, 0);
+      for (let i = 139; i >= 0; i--) {
+        const d = new Date(today);
+        d.setUTCDate(today.getUTCDate() - i);
+        days.push({ date: d.toISOString().slice(0, 10), count: 0 });
+      }
+      return days;
+    }
+
+    function renderHeat(daysArray) {
+      const grid = document.getElementById("pHeatmapGrid");
+      const hoverEl = document.getElementById("pHeatHover");
+      grid.innerHTML = "";
+      const days = Array.isArray(daysArray) && daysArray.length === 140 ? daysArray : build140Fallback();
+
+      days.forEach(({ date, count }) => {
+        const cell = document.createElement("div");
+        cell.className = "heat-cell";
+        if (count >= 8) cell.classList.add("lvl-4");
+        else if (count >= 4) cell.classList.add("lvl-3");
+        else if (count >= 2) cell.classList.add("lvl-2");
+        else if (count >= 1) cell.classList.add("lvl-1");
+
+        cell.addEventListener("mouseenter", () => {
+          hoverEl.textContent = `${date} — ${count} ${count === 1 ? "activity" : "activities"}`;
+        });
+        grid.appendChild(cell);
+      });
+    }
+
+    function renderUserProfile(user) {
+      const cache = user.statsCache || {};
+      const summary = cache.summary || {};
+      const platforms = cache.platforms || {};
+      const handles = user.handles || {};
+
+      document.title = `${user.displayName} (@${user.username}) — Kodo`;
+      document.getElementById("pCollegeBatch").textContent = `${user.college || "College"} • ${user.gradYear || ""}`;
+      document.getElementById("pName").textContent = user.displayName || user.username;
+      document.getElementById("pHeadline").textContent = user.headline || "Computer Science Student & Developer";
+      document.getElementById("pHandleTag").textContent = `@${user.username}`;
+
+      const linksContainer = document.getElementById("pSocialLinks");
+      linksContainer.innerHTML = "";
+      if (handles.linkedin) {
+        linksContainer.innerHTML += `<a href="${handles.linkedin}" target="_blank" rel="noopener" class="btn btn-primary" style="font-size:0.82rem; padding:0.5rem 0.95rem;">LinkedIn Profile ↗</a>`;
+      }
+      if (handles.github) {
+        linksContainer.innerHTML += `<a href="https://github.com/${encodeURIComponent(handles.github)}" target="_blank" rel="noopener" class="btn btn-outline" style="font-size:0.82rem; padding:0.5rem 0.95rem;">GitHub (@${handles.github}) ↗</a>`;
+      }
+
+      document.getElementById("pTotalSolved").textContent = summary.totalSolved ?? 0;
+      document.getElementById("pStreak").textContent = `${summary.activeStreak ?? 0}d`;
+      document.getElementById("pRepos").textContent = summary.githubRepos ?? 0;
+      document.getElementById("pStarsSub").textContent = `${summary.githubStars ?? 0} GH stars • ${summary.hackerrankStars ?? 0} HR stars`;
+
+      const ratings = [
+        { name: "LeetCode", val: platforms.leetcode?.rating || 0 },
+        { name: "Codeforces", val: platforms.codeforces?.rating || 0 },
+        { name: "CodeChef", val: platforms.codechef?.rating || 0 }
+      ].sort((a, b) => b.val - a.val);
+
+      document.getElementById("pRating").textContent = ratings[0]?.val > 0 ? ratings[0].val : "—";
+      document.getElementById("pRatingPlatform").textContent =
+        ratings[0]?.val > 0 ? `Peak on ${ratings[0].name}` : "Unrated";
+
+      renderHeat(cache.unifiedHeatmap);
+
+      const cardsEl = document.getElementById("pPlatformCards");
+      cardsEl.innerHTML = "";
+
+      if (platforms.leetcode && !platforms.leetcode.error) {
+        const lc = platforms.leetcode;
+        cardsEl.innerHTML += `
+          <div class="bento-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+              <strong>LeetCode</strong>
+              <a href="${lc.profileUrl}" target="_blank" class="platform-badge">@${lc.username} ↗</a>
+            </div>
+            <div class="kpi-value mono-metric" style="font-size:1.6rem;">${lc.totalSolved} Solved</div>
+            <div class="kpi-sub">Easy ${lc.easy} • Med ${lc.medium} • Hard ${lc.hard}</div>
+          </div>`;
+      }
+
+      if (platforms.codechef) {
+        const cc = platforms.codechef;
+        cardsEl.innerHTML += `
+          <div class="bento-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+              <strong>CodeChef</strong>
+              <a href="${cc.profileUrl}" target="_blank" class="platform-badge">@${cc.username} ↗</a>
+            </div>
+            <div class="kpi-value mono-metric" style="font-size:1.6rem;">${cc.rating || "—"} <span style="font-size:1rem; color:var(--accent-primary);">${cc.stars || ""}</span></div>
+            <div class="kpi-sub">Highest: ${cc.highestRating || "—"} • Solved: ${cc.totalSolved || 0}</div>
+          </div>`;
+      }
+
+      if (platforms.codeforces && !platforms.codeforces.error) {
+        const cf = platforms.codeforces;
+        cardsEl.innerHTML += `
+          <div class="bento-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+              <strong>Codeforces</strong>
+              <a href="${cf.profileUrl}" target="_blank" class="platform-badge">@${cf.username} ↗</a>
+            </div>
+            <div class="kpi-value mono-metric" style="font-size:1.6rem;">${cf.totalSolved} Solved</div>
+            <div class="kpi-sub">Rating: ${cf.rating} (${cf.rank})</div>
+          </div>`;
+      }
+
+      if (platforms.gfg) {
+        const gfg = platforms.gfg;
+        cardsEl.innerHTML += `
+          <div class="bento-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+              <strong>GeeksforGeeks</strong>
+              <a href="${gfg.profileUrl}" target="_blank" class="platform-badge">@${gfg.username} ↗</a>
+            </div>
+            <div class="kpi-value mono-metric" style="font-size:1.6rem;">${gfg.totalSolved || 0} Solved</div>
+            <div class="kpi-sub">Coding Score: ${gfg.codingScore || 0}</div>
+          </div>`;
+      }
+
+      if (handles.hackerrank) {
+        const hrUrl = platforms.hackerrank?.profileUrl || `https://www.hackerrank.com/profile/${encodeURIComponent(handles.hackerrank)}`;
+        cardsEl.innerHTML += `
+          <div class="bento-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+              <strong>HackerRank</strong>
+              <a href="${hrUrl}" target="_blank" class="platform-badge">@${handles.hackerrank} ↗</a>
+            </div>
+            <div class="kpi-value mono-metric" style="font-size:1.6rem;">${platforms.hackerrank?.totalStars || 0} ★</div>
+            <div class="kpi-sub">${platforms.hackerrank?.badgesCount || 0} Skill Badges</div>
+          </div>`;
+      }
+
+      const copyBtn = document.getElementById("copyLinkBtn");
+      copyBtn.onclick = async () => {
+        const shareUrl = new URL(window.location.href);
+        if (!shareUrl.searchParams.get("u") && user.username) {
+          shareUrl.searchParams.set("u", user.username);
+        }
+        await navigator.clipboard.writeText(shareUrl.toString());
+        copyBtn.textContent = "✓ Link Copied!";
+        setTimeout(() => { copyBtn.textContent = "Copy Profile Link"; }, 2000);
+      };
+
+      stateBox.style.display = "none";
+      profileContent.style.display = "block";
+    }
+
+    async function initPublicProfile() {
+      const params = new URLSearchParams(window.location.search);
+      const handleParam = (params.get("u") || "").trim().toLowerCase();
+
+      try {
+        // 1. If ?u=handle is provided, load that public profile directly
+        if (handleParam) {
+          const q = query(collection(db, "users"), where("username", "==", handleParam));
+          const snap = await getDocs(q);
+
+          if (snap.empty) {
+            showError(`No Profile Found for "@${handleParam}"`, "Double-check the handle or claim it on Kodo.");
+            return;
+          }
+
+          renderUserProfile(snap.docs[0].data());
+          return;
+        }
+
+        // 2. Otherwise wait for Firebase Auth state and fall back to logged-in user
+        onAuthStateChanged(auth, async (user) => {
+          if (!user) {
+            showError("No Handle Specified", "Sign in or add ?u=your-handle to the URL to view a developer profile.");
+            return;
+          }
+
+          const userDoc = await getDoc(doc(db, "users", user.uid));
+          if (!userDoc.exists() || !userDoc.data().username) {
+            showError("Profile Not Set Up Yet", "Complete your handle setup on Kodo to generate your public profile.");
+            return;
+          }
+
+          renderUserProfile(userDoc.data());
+        });
+      } catch (err) {
+        showError("Unable to Load Profile", "Please check Firestore read permissions and try again.");
+      }
+    }
+
+    initPublicProfile();
+  </script>

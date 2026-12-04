@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — Kodo</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+
+  <style>
+    .app-shell {
+      display: grid;
+      grid-template-columns: 235px minmax(0, 1fr);
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    .sidebar {
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-hairline);
+      padding: 1.35rem 0.9rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .nav-section-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-muted);
+      padding: 0 0.7rem;
+      margin: 1.15rem 0 0.35rem;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 0.58rem 0.75rem;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: all var(--transition);
+      text-decoration: none;
+      margin-bottom: 2px;
+    }
+
+    .nav-item:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .nav-item.active {
+      background: var(--accent-tint);
+      color: var(--accent-primary);
+      font-weight: 600;
+    }
+
+    .workspace {
+      padding: 1.5rem 2rem 4rem;
+      width: 100%;
+    }
+
+    .workspace-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border-hairline);
+      margin-bottom: 1.5rem;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .bento-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .bento-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 1.3rem 1.4rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .bento-row-2 {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 1.15rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-family: var(--font-mono);
+    }
+
+    .kpi-value {
+      font-size: 2.05rem;
+      font-weight: 600;
+      margin: 0.3rem 0 0.15rem;
+      line-height: 1.08;
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    /* Heatmap */
+    .heatmap-wrapper {
+      overflow-x: auto;
+      padding: 0.25rem 0 0.4rem;
+    }
+
+    .heatmap-grid {
+      display: grid;
+      grid-template-rows: repeat(7, 14px);
+      grid-auto-flow: column;
+      grid-auto-columns: 14px;
+      gap: 4px;
+      width: max-content;
+    }
+
+    .heat-cell {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      cursor: pointer;
+      transition: transform 110ms ease;
+    }
+
+    .heat-cell:hover {
+      transform: scale(1.25);
+      border-color: var(--accent-primary);
+    }
+
+    .lvl-1 { background: rgba(15, 118, 110, 0.28); border-color: rgba(15, 118, 110, 0.35); }
+    .lvl-2 { background: rgba(15, 118, 110, 0.54); border-color: rgba(15, 118, 110, 0.6); }
+    .lvl-3 { background: rgba(15, 118, 110, 0.80); border-color: rgba(15, 118, 110, 0.85); }
+    .lvl-4 { background: #0F766E; border-color: #0F766E; }
+
+    [data-theme="dark"] .lvl-1 { background: rgba(45, 212, 191, 0.25); border-color: rgba(45, 212, 191, 0.35); }
+    [data-theme="dark"] .lvl-2 { background: rgba(45, 212, 191, 0.50); border-color: rgba(45, 212, 191, 0.58); }
+    [data-theme="dark"] .lvl-3 { background: rgba(45, 212, 191, 0.76); border-color: rgba(45, 212, 191, 0.82); }
+    [data-theme="dark"] .lvl-4 { background: #2DD4BF; border-color: #2DD4BF; }
+
+    .heatmap-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.65rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-scale {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.85rem;
+      font-size: 0.86rem;
+    }
+
+    .data-table th, .data-table td {
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .data-table th {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .repo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 0.9rem;
+      margin-top: 0.75rem;
+    }
+
+    .repo-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 0.95rem;
+    }
+
+    .platform-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
+    @media (max-width: 1100px) {
+      .bento-row-2 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed;
+        bottom: 0;
+        top: auto;
+        left: 0;
+        right: 0;
+        height: auto;
+        flex-direction: row;
+        padding: 0.45rem;
+        border-right: none;
+        border-top: 1px solid var(--border-hairline);
+        z-index: 50;
+        overflow-x: auto;
+      }
+      .sidebar-brand, .sidebar-footer, .nav-section-label { display: none; }
+      .sidebar-nav { display: flex; width: 100%; gap: 0.25rem; }
+      .nav-item { justify-content: center; font-size: 0.76rem; padding: 0.5rem 0.65rem; white-space: nowrap; }
+      .workspace { padding: 1.15rem 1rem 5.5rem; }
+      .bento-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 480px) {
+      .bento-kpi-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-brand" style="padding: 0 0.7rem 0.9rem; border-bottom: 1px solid var(--border-hairline);">
+          <a href="dashboard.html" class="brand-wordmark">Kodo<span>.</span></a>
+        </div>
+
+        <nav class="sidebar-nav">
+          <div class="nav-section-label">Workspace</div>
+          <button class="nav-item active" data-view="overview">Overview</button>
+
+          <div class="nav-section-label">Platforms</div>
+          <button class="nav-item" data-view="leetcode">LeetCode</button>
+          <button class="nav-item" data-view="github">GitHub</button>
+          <button class="nav-item" data-view="codeforces">Codeforces</button>
+          <button class="nav-item" data-view="codechef">CodeChef</button>
+          <button class="nav-item" data-view="gfg">GeeksforGeeks</button>
+          <button class="nav-item" data-view="hackerrank">HackerRank</button>
+
+          <div class="nav-section-label">Settings</div>
+          <a href="onboarding.html" class="nav-item">Edit Handles</a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer" style="border-top: 1px solid var(--border-hairline); padding-top: 0.85rem;">
+        <button id="logoutBtn" class="nav-item" style="color: #DC2626;">Sign Out</button>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="workspace-header">
+        <div>
+          <div class="eyebrow-tag" id="userCollegeTag">Loading Profile...</div>
+          <h1 class="editorial-heading" style="font-size: 2.25rem;" id="userDisplayName">Developer Ledger</h1>
+          <p style="color: var(--text-secondary); font-size: 0.88rem; margin-top: 0.15rem;" id="userHeadline"></p>
+        </div>
+
+        <div class="header-actions">
+          <a id="linkedinQuickBtn" href="#" target="_blank" class="btn btn-outline" style="display: none; font-size: 0.82rem;">
+            LinkedIn ↗
+          </a>
+          <a id="publicProfileBtn" href="#" target="_blank" class="btn btn-outline" style="font-size: 0.82rem;">
+            Public Link ↗
+          </a>
+          <button id="syncNowBtn" class="btn btn-primary" style="font-size: 0.82rem;">
+            ↻ Sync All
+          </button>
+          <button id="themeToggle" class="btn-icon" aria-label="Toggle theme">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="syncBanner" class="auth-message" style="margin-bottom: 1.15rem;"></div>
+
+      <!-- 1. OVERVIEW -->
+      <section id="view-overview" class="view-panel active">
+        <div class="bento-kpi-grid">
+          <div class="bento-card">
+            <div class="kpi-label">Total Solved</div>
+            <div class="kpi-value mono-metric" id="kpiTotalSolved">—</div>
+            <div class="kpi-sub">LC + CF + CC + GFG + HR</div>
+          </div>
+          <div class="bento-card">
+            <div class="kpi-label">Active Streak</div>
+            <div class="kpi-value mono-metric" id="kpiStreak">—</div>
+            <div class="kpi-sub">Consecutive daily streak</div>
+          </div>
+          <div class="bento-card">
+            <div class="kpi-label">GitHub Repos</div>
+            <div class="kpi-value mono-metric" id="kpiRepos">—</div>
+            <div class="kpi-sub" id="kpiStarsSub">0 total stars</div>
+          </div>
+          <div class="bento-card">
+            <div class="kpi-label">Peak Contest Rating</div>
+            <div class="kpi-value mono-metric" id="kpiRating">—</div>
+            <div class="kpi-sub" id="kpiRatingSub">LeetCode / Codeforces / CC</div>
+          </div>
+        </div>
+
+        <div class="bento-row-2">
+          <div class="bento-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; flex-wrap:wrap; gap:0.5rem;">
+              <h2 class="editorial-heading" style="font-size: 1.5rem;">Unified Activity Heatmap (140 Days)</h2>
+              <span class="mono-metric" style="font-size:0.72rem; color:var(--text-muted);" id="lastSyncedText"></span>
+            </div>
+            <div class="heatmap-wrapper">
+              <div id="unifiedHeatmapGrid" class="heatmap-grid"></div>
+            </div>
+            <div class="heatmap-footer">
+              <span id="heatmapTooltip">Hover over any day square to inspect activity.</span>
+              <span class="legend-scale">
+                <span>Less</span>
+                <span class="heat-cell" style="cursor:default;"></span>
+                <span class="heat-cell lvl-1" style="cursor:default;"></span>
+                <span class="heat-cell lvl-2" style="cursor:default;"></span>
+                <span class="heat-cell lvl-3" style="cursor:default;"></span>
+                <span class="heat-cell lvl-4" style="cursor:default;"></span>
+                <span>More</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="bento-card">
+            <h2 class="editorial-heading" style="font-size: 1.5rem; margin-bottom: 0.65rem;">LeetCode Difficulty Split</h2>
+            <div style="height: 180px; display: flex; justify-content: center;">
+              <canvas id="difficultyChart"></canvas>
+            </div>
+            <div id="difficultyLegend" class="mono-metric" style="font-size:0.78rem; color:var(--text-secondary); text-align:center; margin-top:0.65rem;">
+              Easy: 0 • Med: 0 • Hard: 0
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-card">
+          <h2 class="editorial-heading" style="font-size: 1.5rem; margin-bottom: 0.75rem;">Solved &amp; Activity Comparison Across Platforms</h2>
+          <div style="height: 220px;">
+            <canvas id="platformBarChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. LEETCODE -->
+      <section id="view-leetcode" class="view-panel">
+        <div class="bento-card" id="leetcodeDetailCard"></div>
+      </section>
+
+      <!-- 3. GITHUB -->
+      <section id="view-github" class="view-panel">
+        <div class="bento-card" id="githubDetailCard"></div>
+      </section>
+
+      <!-- 4. CODEFORCES -->
+      <section id="view-codeforces" class="view-panel">
+        <div class="bento-card" id="codeforcesDetailCard"></div>
+      </section>
+
+      <!-- 5. CODECHEF -->
+      <section id="view-codechef" class="view-panel">
+        <div class="bento-card" id="codechefDetailCard"></div>
+      </section>
+
+      <!-- 6. GEEKSFORGEEKS -->
+      <section id="view-gfg" class="view-panel">
+        <div class="bento-card" id="gfgDetailCard"></div>
+      </section>
+
+      <!-- 7. HACKERRANK -->
+      <section id="view-hackerrank" class="view-panel">
+        <div class="bento-card" id="hackerrankDetailCard"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const savedTheme = localStorage.getItem('kodo-theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('kodo-theme', next);
+    });
+
+    document.querySelectorAll('.nav-item[data-view]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item[data-view]').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`view-${btn.dataset.view}`).classList.add('active');
+      });
+    });
+  </script>
+
+  <script type="module">
+    import { auth, db } from "./js/firebase-config.js";
+    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const API_BASE_URL = "http://localhost:4000";
+
+    let currentUid = null;
+    let userData = null;
+    let donutChart = null;
+    let barChart = null;
+    let ccRatingChart = null;
+
+    const syncBanner = document.getElementById("syncBanner");
+    const syncBtn = document.getElementById("syncNowBtn");
+
+    function showBanner(msg, type = "success") {
+      syncBanner.textContent = msg;
+      syncBanner.className = `auth-message ${type}`;
+      syncBanner.style.display = "block";
+    }
+
+    function getFallback140Days() {
+      const days = [];
+      const today = new Date();
+      today.setUTCHours(0, 0, 0, 0);
+      for (let i = 139; i >= 0; i--) {
+        const d = new Date(today);
+        d.setUTCDate(today.getUTCDate() - i);
+        days.push({ date: d.toISOString().slice(0, 10), count: 0 });
+      }
+      return days;
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        window.location.href = "index.html";
+        return;
+      }
+      currentUid = user.uid;
+      const snap = await getDoc(doc(db, "users", user.uid));
+      if (!snap.exists() || !snap.data().onboardingComplete) {
+        window.location.href = "onboarding.html";
+        return;
+      }
+
+      userData = snap.data();
+      renderHeader(userData);
+
+      // Render 140-day empty grid immediately so the box is never blank
+      renderHeatmap("unifiedHeatmapGrid", "heatmapTooltip", userData.statsCache?.unifiedHeatmap || getFallback140Days());
+
+      if (userData.statsCache) {
+        renderDashboard(userData.statsCache);
+      } else {
+        await syncStatsFromBackend();
+      }
+    });
+
+    function renderHeader(data) {
+      document.getElementById("userCollegeTag").textContent = `${data.college} • ${data.gradYear}`;
+      document.getElementById("userDisplayName").textContent = data.displayName;
+      document.getElementById("userHeadline").textContent = data.headline || `@${data.username}`;
+      document.getElementById("publicProfileBtn").href = `profile.html?u=${data.username}`;
+
+      if (data.handles?.linkedin) {
+        const liBtn = document.getElementById("linkedinQuickBtn");
+        liBtn.href = data.handles.linkedin;
+        liBtn.style.display = "inline-flex";
+      }
+    }
+
+    async function syncStatsFromBackend() {
+      if (!userData?.handles) return;
+      syncBtn.disabled = true;
+      syncBtn.textContent = "Syncing...";
+      showBanner("Syncing LeetCode, GitHub, Codeforces, CodeChef, GFG & HackerRank...", "success");
+
+      const h = userData.handles;
+      const params = new URLSearchParams({
+        github: h.github || "",
+        leetcode: h.leetcode || "",
+        codeforces: h.codeforces || "",
+        codechef: h.codechef || "",
+        gfg: h.gfg || "",
+        hackerrank: h.hackerrank || ""
+      });
+
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/stats?${params.toString()}`);
+        if (!res.ok) throw new Error("Sync server returned an error.");
+        const stats = await res.json();
+
+        await updateDoc(doc(db, "users", currentUid), { statsCache: stats });
+        userData.statsCache = stats;
+        renderDashboard(stats);
+        showBanner("All platforms synced and cached.", "success");
+        setTimeout(() => { syncBanner.style.display = "none"; }, 3000);
+      } catch (err) {
+        showBanner("Could not reach sync server at http://localhost:4000. Run `node server.js` inside `backend/`.", "error");
+      } finally {
+        syncBtn.disabled = false;
+        syncBtn.textContent = "↻ Sync All";
+      }
+    }
+
+    function renderHeatmap(containerId, tooltipId, daysArray) {
+      const grid = document.getElementById(containerId);
+      const tooltip = document.getElementById(tooltipId);
+      if (!grid) return;
+      grid.innerHTML = "";
+
+      const days = Array.isArray(daysArray) && daysArray.length === 140 ? daysArray : getFallback140Days();
+      days.forEach(({ date, count }) => {
+        const cell = document.createElement("div");
+        cell.className = "heat-cell";
+        if (count >= 8) cell.classList.add("lvl-4");
+        else if (count >= 4) cell.classList.add("lvl-3");
+        else if (count >= 2) cell.classList.add("lvl-2");
+        else if (count >= 1) cell.classList.add("lvl-1");
+
+        cell.addEventListener("mouseenter", () => {
+          if (tooltip) tooltip.textContent = `${date} — ${count} ${count === 1 ? "activity" : "activities"}`;
+        });
+        grid.appendChild(cell);
+      });
+    }
+
+    function renderDashboard(stats) {
+      const { summary, platforms, unifiedHeatmap, lastUpdated } = stats;
+
+      document.getElementById("kpiTotalSolved").textContent = summary.totalSolved ?? 0;
+      document.getElementById("kpiStreak").textContent = `${summary.activeStreak ?? 0}d`;
+      document.getElementById("kpiRepos").textContent = summary.githubRepos ?? 0;
+      document.getElementById("kpiStarsSub").textContent = `${summary.githubStars ?? 0} total stars`;
+
+      const ratings = [
+        { name: "LeetCode", val: platforms.leetcode?.rating || 0 },
+        { name: "Codeforces", val: platforms.codeforces?.rating || 0 },
+        { name: "CodeChef", val: platforms.codechef?.rating || 0 }
+      ].sort((a, b) => b.val - a.val);
+
+      document.getElementById("kpiRating").textContent = ratings[0]?.val > 0 ? ratings[0].val : "—";
+      document.getElementById("kpiRatingSub").textContent =
+        ratings[0]?.val > 0 ? `Highest on ${ratings[0].name}` : "No contest rating yet";
+
+      if (lastUpdated) {
+        document.getElementById("lastSyncedText").textContent =
+          `Last sync: ${new Date(lastUpdated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+      }
+
+      renderHeatmap("unifiedHeatmapGrid", "heatmapTooltip", unifiedHeatmap);
+      renderCharts(platforms);
+      renderIndividualViews(platforms);
+    }
+
+    function renderCharts(platforms) {
+      const lc = platforms.leetcode || {};
+      const easy = lc.easy || 0;
+      const med = lc.medium || 0;
+      const hard = lc.hard || 0;
+      document.getElementById("difficultyLegend").textContent = `Easy: ${easy} • Med: ${med} • Hard: ${hard}`;
+
+      const donutCtx = document.getElementById("difficultyChart").getContext("2d");
+      if (donutChart) donutChart.destroy();
+      donutChart = new Chart(donutCtx, {
+        type: "doughnut",
+        data: {
+          labels: ["Easy", "Medium", "Hard"],
+          datasets: [{
+            data: [easy, med, hard],
+            backgroundColor: ["#0F766E", "#D97706", "#DC2626"],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "72%",
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      const barCtx = document.getElementById("platformBarChart").getContext("2d");
+      if (barChart) barChart.destroy();
+      barChart = new Chart(barCtx, {
+        type: "bar",
+        data: {
+          labels: ["LeetCode", "Codeforces", "CodeChef", "GeeksforGeeks", "HackerRank"],
+          datasets: [{
+            label: "Solved / Activity Count",
+            data: [
+              platforms.leetcode?.totalSolved || 0,
+              platforms.codeforces?.totalSolved || 0,
+              platforms.codechef?.totalSolved || 0,
+              platforms.gfg?.totalSolved || 0,
+              platforms.hackerrank?.solvedCount || 0
+            ],
+            backgroundColor: "#0F766E",
+            borderRadius: 6,
+            maxBarThickness: 54
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function renderIndividualViews(platforms) {
+      // LeetCode
+      const lc = platforms.leetcode;
+      document.getElementById("leetcodeDetailCard").innerHTML = lc && !lc.error ? `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+          <h2 class="editorial-heading" style="font-size:1.9rem;">LeetCode — <span class="editorial-italic">@${lc.username}</span></h2>
+          <a href="${lc.profileUrl}" target="_blank" class="btn btn-outline" style="font-size:0.8rem;">Open LeetCode ↗</a>
+        </div>
+        <div class="bento-kpi-grid">
+          <div class="bento-card"><div class="kpi-label">Total Solved</div><div class="kpi-value mono-metric">${lc.totalSolved}</div><div class="kpi-sub">Active Days: ${lc.totalActiveDays}</div></div>
+          <div class="bento-card"><div class="kpi-label">Easy</div><div class="kpi-value mono-metric" style="color:#0F766E;">${lc.easy}</div></div>
+          <div class="bento-card"><div class="kpi-label">Medium</div><div class="kpi-value mono-metric" style="color:#D97706;">${lc.medium}</div></div>
+          <div class="bento-card"><div class="kpi-label">Hard</div><div class="kpi-value mono-metric" style="color:#DC2626;">${lc.hard}</div></div>
+        </div>
+        <h3 style="font-size:0.95rem; margin-bottom:0.5rem;">LeetCode Submission Heatmap</h3>
+        <div class="heatmap-wrapper"><div id="lcHeatmapGrid" class="heatmap-grid"></div></div>
+        <div id="lcHeatmapTooltip" class="heatmap-footer">Hover over a day square.</div>
+      ` : `<p>LeetCode handle not connected or unavailable.</p>`;
+      if (lc && !lc.error) renderHeatmap("lcHeatmapGrid", "lcHeatmapTooltip", lc.heatmap);
+
+      // GitHub
+      const gh = platforms.github;
+      document.getElementById("githubDetailCard").innerHTML = gh && !gh.error ? `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+          <h2 class="editorial-heading" style="font-size:1.9rem;">GitHub — <span class="editorial-italic">@${gh.username}</span></h2>
+          <a href="${gh.profileUrl}" target="_blank" class="btn btn-outline" style="font-size:0.8rem;">Open GitHub ↗</a>
+        </div>
+        <div class="bento-kpi-grid">
+          <div class="bento-card"><div class="kpi-label">Public Repos</div><div class="kpi-value mono-metric">${gh.publicRepos}</div></div>
+          <div class="bento-card"><div class="kpi-label">Total Stars</div><div class="kpi-value mono-metric">${gh.totalStars}</div></div>
+          <div class="bento-card"><div class="kpi-label">Followers</div><div class="kpi-value mono-metric">${gh.followers}</div></div>
+          <div class="bento-card"><div class="kpi-label">Top Stack</div><div style="margin-top:0.4rem; font-size:0.88rem; font-weight:600;">${(gh.topLanguages || []).map(x => `${x.lang} (${x.count})`).join(", ") || "—"}</div></div>
+        </div>
+        <h3 style="font-size:1rem; margin-top:0.5rem;">Repositories</h3>
+        <div class="repo-grid">
+          ${(gh.recentRepos || []).map(r => `
+            <div class="repo-box">
+              <div style="display:flex; justify-content:space-between; gap:0.5rem;">
+                <a href="${r.url}" target="_blank" style="font-weight:700; color:var(--accent-primary); text-decoration:none;">${r.name} ↗</a>
+                <span class="platform-badge">★ ${r.stars}</span>
+              </div>
+              <p style="font-size:0.84rem; color:var(--text-secondary); margin:0.4rem 0 0.6rem;">${r.description}</p>
+              <span class="platform-badge">${r.language}</span>
+            </div>
+          `).join("")}
+        </div>
+      ` : `<p>GitHub handle not connected or unavailable.</p>`;
+
+      // Codeforces
+      const cf = platforms.codeforces;
+      document.getElementById("codeforcesDetailCard").innerHTML = cf && !cf.error ? `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+          <h2 class="editorial-heading" style="font-size:1.9rem;">Codeforces — <span class="editorial-italic">@${cf.username}</span></h2>
+          <a href="${cf.profileUrl}" target="_blank" class="btn btn-outline" style="font-size:0.8rem;">Open Codeforces ↗</a>
+        </div>
+        <div class="bento-kpi-grid">
+          <div class="bento-card"><div class="kpi-label">Current Rating</div><div class="kpi-value mono-metric">${cf.rating}</div><div class="kpi-sub">Rank: ${cf.rank}</div></div>
+          <div class="bento-card"><div class="kpi-label">Max Rating</div><div class="kpi-value mono-metric">${cf.maxRating}</div><div class="kpi-sub">Best: ${cf.maxRank}</div></div>
+          <div class="bento-card"><div class="kpi-label">Solved Problems</div><div class="kpi-value mono-metric">${cf.totalSolved}</div><div class="kpi-sub">Unique AC problems</div></div>
+          <div class="bento-card"><div class="kpi-label">Handle</div><div class="kpi-value mono-metric" style="font-size:1.35rem;">${cf.username}</div></div>
+        </div>
+        <h3 style="font-size:0.95rem; margin-bottom:0.5rem;">Codeforces Submission Heatmap</h3>
+        <div class="heatmap-wrapper"><div id="cfHeatmapGrid" class="heatmap-grid"></div></div>
+        <div id="cfHeatmapTooltip" class="heatmap-footer">Hover over a day square.</div>
+      ` : `<p>Codeforces handle not connected or unavailable.</p>`;
+      if (cf && !cf.error) renderHeatmap("cfHeatmapGrid", "cfHeatmapTooltip", cf.heatmap);
+
+      // CodeChef
+      const cc = platforms.codechef;
+      document.getElementById("codechefDetailCard").innerHTML = cc ? `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+          <h2 class="editorial-heading" style="font-size:1.9rem;">CodeChef — <span class="editorial-italic">@${cc.username}</span></h2>
+          <a href="${cc.profileUrl}" target="_blank" class="btn btn-outline" style="font-size:0.8rem;">Open CodeChef ↗</a>
+        </div>
+        ${cc.error ? `<p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:0.8rem;">${cc.error}</p>` : ""}
+        <div class="bento-kpi-grid">
+          <div class="bento-card"><div class="kpi-label">Current Rating</div><div class="kpi-value mono-metric">${cc.rating || "—"}</div><div class="kpi-sub">Stars: ${cc.stars || "Unrated"}</div></div>
+          <div class="bento-card"><div class="kpi-label">Highest Rating</div><div class="kpi-value mono-metric">${cc.highestRating || "—"}</div></div>
+          <div class="bento-card"><div class="kpi-label">Contests</div><div class="kpi-value mono-metric">${cc.contestsAttended || 0}</div></div>
+          <div class="bento-card"><div class="kpi-label">Problems Solved</div><div class="kpi-value mono-metric">${cc.totalSolved || 0}</div></div>
+        </div>
+        ${Array.isArray(cc.contestHistory) && cc.contestHistory.length > 0 ? `
+          <h3 style="font-size:1rem; margin:1rem 0 0.5rem;">Contest Rating Progression</h3>
+          <div style="height:220px; margin-bottom:1rem;"><canvas id="ccRatingChart"></canvas></div>
+          <table class="data-table">
+            <thead><tr><th>Contest</th><th>Date</th><th>Rank</th><th>Rating</th></tr></thead>
+            <tbody>
+              ${cc.contestHistory.slice().reverse().map(c => `
+                <tr>
+                  <td>${c.contest}</td>
+                  <td class="mono-metric">${c.date || "—"}</td>
+                  <td class="mono-metric">${c.rank}</td>
+                  <td class="mono-metric" style="font-weight:600;">${c.rating}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        ` : `<p style="color:var(--text-secondary); font-size:0.88rem;">Contest graph history is unavailable for this handle or embedded script block.</p>`}
+      ` : `<p>No CodeChef handle saved. Add it in <a href="onboarding.html" style="color:var(--accent-primary);">Edit Handles</a>.</p>`;
+
+      if (cc && Array.isArray(cc.contestHistory) && cc.contestHistory.length > 0) {
+        const ccCtx = document.getElementById("ccRatingChart")?.getContext("2d");
+        if (ccCtx) {
+          if (ccRatingChart) ccRatingChart.destroy();
+          ccRatingChart = new Chart(ccCtx, {
+            type: "line",
+            data: {
+              labels: cc.contestHistory.map(x => x.contest),
+              datasets: [{
+                label: "Rating",
+                data: cc.contestHistory.map(x => x.rating),
+                borderColor: "#0F766E",
+                backgroundColor: "rgba(15, 118, 110, 0.14)",
+                fill: true,
+                tension: 0.25
+              }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+          });
+        }
+      }
+
+      // GeeksforGeeks
+      const gfg = platforms.gfg;
+      document.getElementById("gfgDetailCard").innerHTML = gfg ? `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+          <h2 class="editorial-heading" style="font-size:1.9rem;">GeeksforGeeks — <span class="editorial-italic">@${gfg.username}</span></h2>
+          <a href="${gfg.profileUrl}" target="_blank" class="btn btn-outline" style="font-size:0.8rem;">Open GFG Profile ↗</a>
+        </div>
+        ${gfg.error ? `<p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:0.8rem;">${gfg.error}</p>` : ""}
+        <div class="bento-kpi-grid">
+          <div class="bento-card"><div class="kpi-label">Problems Solved</div><div class="kpi-value mono-metric">${gfg.totalSolved || 0}</div></div>
+          <div class="bento-card"><div class="kpi-label">Coding Score</div><div class="kpi-value mono-metric">${gfg.codingScore || 0}</div></div>
+          <div class="bento-card"><div class="kpi-label">POTD Streak</div><div class="kpi-value mono-metric">${gfg.streak || 0}d</div></div>
+          <div class="bento-card"><div class="kpi-label">Handle</div><div class="kpi-value mono-metric" style="font-size:1.3rem;">${gfg.username}</div></div>
+        </div>
+      ` : `<p>No GeeksforGeeks handle saved. Add it in <a href="onboarding.html" style="color:var(--accent-primary);">Edit Handles</a>.</p>`;
+
+      // HackerRank
+      const hrHandle = platforms.hackerrank?.username || userData?.handles?.hackerrank || "";
+      const hr = hrHandle
+        ? {
+            username: hrHandle,
+            profileUrl:
+              platforms.hackerrank?.profileUrl ||
+              `https://www.hackerrank.com/profile/${encodeURIComponent(hrHandle)}`,
+            badgesCount: platforms.hackerrank?.badgesCount || 0,
+            totalStars: platforms.hackerrank?.totalStars || 0,
+            solvedCount: platforms.hackerrank?.solvedCount || 0,
+            badges: platforms.hackerrank?.badges || [],
+            error: platforms.hackerrank?.error || ""
+          }
+        : null;
+
+      document.getElementById("hackerrankDetailCard").innerHTML = hr ? `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+          <h2 class="editorial-heading" style="font-size:1.9rem;">HackerRank — <span class="editorial-italic">@${hr.username}</span></h2>
+          <a href="${hr.profileUrl}" target="_blank" class="btn btn-outline" style="font-size:0.8rem;">Open HackerRank Profile ↗</a>
+        </div>
+        ${hr.error && hr.badgesCount === 0 ? `<p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:0.8rem;">${hr.error}</p>` : ""}
+        <div class="bento-kpi-grid">
+          <div class="bento-card"><div class="kpi-label">Badges Earned</div><div class="kpi-value mono-metric">${hr.badgesCount}</div></div>
+          <div class="bento-card"><div class="kpi-label">Total Stars</div><div class="kpi-value mono-metric">${hr.totalStars}</div></div>
+          <div class="bento-card"><div class="kpi-label">Challenges Tracked</div><div class="kpi-value mono-metric">${hr.solvedCount}</div></div>
+          <div class="bento-card"><div class="kpi-label">Public Profile</div><div style="margin-top:0.5rem;"><a href="${hr.profileUrl}" target="_blank" class="btn btn-primary" style="font-size:0.8rem;">View Badges ↗</a></div></div>
+        </div>
+        ${hr.badges.length > 0 ? `
+          <table class="data-table">
+            <thead><tr><th>Skill / Badge</th><th>Stars</th><th>Solved</th><th>Total Challenges</th></tr></thead>
+            <tbody>
+              ${hr.badges.map(b => `
+                <tr>
+                  <td><strong>${b.name}</strong></td>
+                  <td class="mono-metric">${"★".repeat(Math.min(b.stars, 5))} (${b.stars})</td>
+                  <td class="mono-metric">${b.solved}</td>
+                  <td class="mono-metric">${b.totalChallenges}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        ` : ""}
+      ` : `<p>No HackerRank handle saved yet. Add your HackerRank username in <a href="onboarding.html" style="color:var(--accent-primary);">Edit Handles</a>.</p>`;
+    }
+
+    syncBtn.addEventListener("click", syncStatsFromBackend);
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await signOut(auth);
+      window.location.href = "index.html";
+    });
+  </script>
+</body>
+</html>
