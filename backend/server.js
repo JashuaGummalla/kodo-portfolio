@@ -41,25 +41,37 @@ function buildHeatmapFromUnixMap(unixSecondsMap) {
     return build140DayArray(dateCountMap);
 }
 
+function getGitHubHeaders() {
+    const headers = {
+        "User-Agent": "Kodo-Portfolio-App",
+        Accept: "application/vnd.github+json"
+    };
+    if (process.env.GITHUB_TOKEN) {
+        headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+    }
+    return headers;
+}
 async function fetchGitHub(username) {
     if (!username) return null;
     const cleanUser = username.trim().replace(/^@/, "");
+    const headers = getGitHubHeaders();
+
     try {
         const [userRes, reposRes, eventsRes] = await Promise.all([
             axios.get(`https://api.github.com/users/${encodeURIComponent(cleanUser)}`, {
-                headers: { "User-Agent": "Kodo-Portfolio-App" },
+                headers,
                 timeout: 9000
             }),
             axios.get(
                 `https://api.github.com/users/${encodeURIComponent(cleanUser)}/repos?per_page=100&sort=updated`,
                 {
-                    headers: { "User-Agent": "Kodo-Portfolio-App" },
+                    headers,
                     timeout: 9000
                 }
             ),
             axios
                 .get(`https://api.github.com/users/${encodeURIComponent(cleanUser)}/events/public?per_page=100`, {
-                    headers: { "User-Agent": "Kodo-Portfolio-App" },
+                    headers,
                     timeout: 9000
                 })
                 .catch(() => ({ data: [] }))
@@ -104,15 +116,16 @@ async function fetchGitHub(username) {
             }))
         };
     } catch (err) {
+        const status = err.response?.status;
+        console.error(`GitHub fetch failed for "${cleanUser}":`, status || err.message);
         return {
             username: cleanUser,
             profileUrl: `https://github.com/${cleanUser}`,
             heatmap: build140DayArray({}),
-            error: "Could not fetch GitHub profile"
+            error: status === 403 ? "GitHub API rate limit reached" : "Could not fetch GitHub profile"
         };
     }
 }
-
 async function fetchLeetCode(username) {
     if (!username) return null;
     const cleanUser = username.trim().replace(/^@/, "");
