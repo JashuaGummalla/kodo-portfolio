@@ -2,10 +2,85 @@ const express = require("express");
 const cors = require("cors");
 const axios = require("axios");
 const cheerio = require("cheerio");
+const rateLimit = require("express-rate-limit");
 
 const app = express();
-app.use(cors());
+
+// Restrict CORS to Kodo frontend and local development origins
+const allowedOrigins = new Set([
+    "https://kodo-dev.web.app",
+    "https://kodo-dev-c241e.firebaseapp.com",
+    "http://localhost:3000",
+    "http://localhost:5000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5500"
+]);
+
+app.use(
+    cors({
+        origin(origin, callback) {
+            if (!origin || allowedOrigins.has(origin)) {
+                return callback(null, true);
+            }
+            return callback(new Error("Not allowed by CORS"));
+        }
+    })
+);
+
 app.use(express.json());
+
+// Rate limit /api/stats to protect Render hours and external APIs
+const statsLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 20,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+        error: "Too many sync requests. Please wait a moment and try again."
+    }
+});
+
+// Lightweight in-memory cache with 10-minute TTL
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const statsCache = new Map();
+
+function buildCacheKey(query) {
+    const keys = ["github", "leetcode", "codeforces", "gfg", "codechef", "hackerrank"];
+    return keys
+        .map((k) => `${k}:${String(query[k] || "").trim().toLowerCase()}`)
+        .join("|");
+}
+
+function getCachedStats(cacheKey) {
+    const entry = statsCache.get(cacheKey);
+    if (!entry) return null;
+    if (Date.now() > entry.expiresAt) {
+        statsCache.delete(cacheKey);
+        return null;
+    }
+    return entry.payload;
+}
+
+function setCachedStats(cacheKey, payload) {
+    if (statsCache.size >= 250) {
+        const oldestKey = statsCache.keys().next().value;
+        if (oldestKey) statsCache.delete(oldestKey);
+    }
+    statsCache.set(cacheKey, {
+        payload,
+        expiresAt: Date.now() + CACHE_TTL_MS
+    });
+}
+
+// Health check endpoint for Render and uptime monitors
+app.get("/health", (req, res) => {
+    res.status(200).json({
+        status: "ok",
+        uptimeSeconds: Math.floor(process.uptime()),
+        cachedEntries: statsCache.size,
+        timestamp: new Date().toISOString()
+    });
+});
 
 const BROWSER_HEADERS = {
     "User-Agent":
@@ -51,6 +126,7 @@ function getGitHubHeaders() {
     }
     return headers;
 }
+
 async function fetchGitHub(username) {
     if (!username) return null;
     const cleanUser = username.trim().replace(/^@/, "");
@@ -126,6 +202,7 @@ async function fetchGitHub(username) {
         };
     }
 }
+
 async function fetchLeetCode(username) {
     if (!username) return null;
     const cleanUser = username.trim().replace(/^@/, "");
@@ -266,20 +343,17 @@ async function fetchCodeChef(handle) {
         const $ = cheerio.load(html);
         const bodyText = $("body").text().replace(/\s+/g, " ");
 
-        // Rating extraction
         let rating = 0;
         const ratingEl = $(".rating-number, [class*='rating-number']").first().text().trim();
         const ratingMatch = ratingEl.match(/(\d{3,4})/) || bodyText.match(/Current\s*Rating\s*(\d{3,4})/i);
         if (ratingMatch) rating = parseInt(ratingMatch[1], 10);
 
-        // Highest rating
         let highestRating = rating;
         const highestMatch =
             bodyText.match(/Highest\s*Rating\s*(\d{3,4})/i) ||
             html.match(/"highestRating"\s*:\s*"?(\d{3,4})"?/i);
         if (highestMatch) highestRating = parseInt(highestMatch[1], 10);
 
-        // Stars
         let stars = "Unrated";
         const starText = $(".rating-star, [class*='rating-star']").first().text().trim();
         const starMatch = starText.match(/(\d)\s*★/) || bodyText.match(/(\d)\s*★/);
@@ -289,14 +363,12 @@ async function fetchCodeChef(handle) {
             stars = rating >= 2000 ? "5★" : rating >= 1800 ? "4★" : rating >= 1600 ? "3★" : rating >= 1400 ? "2★" : "1★";
         }
 
-        // Solved problems count
         let totalSolved = 0;
         const solvedMatch =
             bodyText.match(/Total\s*Problems\s*Solved\s*:?\s*(\d+)/i) ||
             bodyText.match(/Problems\s*Solved\s*:?\s*(\d+)/i);
         if (solvedMatch) totalSolved = parseInt(solvedMatch[1], 10);
 
-        // Extract embedded contest history array if present in page scripts
         const contestHistory = [];
         const allContestsMatch = html.match(/var\s+all_rating\s*=\s*(\[[\s\S]*?\]);/);
         if (allContestsMatch && allContestsMatch[1]) {
@@ -317,7 +389,6 @@ async function fetchCodeChef(handle) {
             }
         }
 
-        // If current rating still 0, try extracting last rating from contestHistory
         if (!rating && contestHistory.length > 0) {
             rating = contestHistory[contestHistory.length - 1].rating || 0;
         }
@@ -452,8 +523,18 @@ async function fetchHackerRank(username) {
     }
 }
 
-app.get("/api/stats", async (req, res) => {
-    const { github, leetcode, codeforces, gfg, codechef, hackerrank } = req.query;
+app.get("/api/stats", statsLimiter, async (req, res) => {
+    const { github, leetcode, codeforces, gfg, codechef, hackerrank, refresh } = req.query;
+    const cacheKey = buildCacheKey(req.query);
+    const forceRefresh = refresh === "1" || refresh === "true";
+
+    if (!forceRefresh) {
+        const cached = getCachedStats(cacheKey);
+        if (cached) {
+            res.set("X-Kodo-Cache", "HIT");
+            return res.json(cached);
+        }
+    }
 
     const [ghData, lcData, cfData, ccData, gfgData, hrData] = await Promise.all([
         fetchGitHub(github),
@@ -473,7 +554,6 @@ app.get("/api/stats", async (req, res) => {
 
     const activeStreak = Math.max(lcData?.streak || 0, gfgData?.streak || 0);
 
-    // Merge 140-day heatmaps across LeetCode, Codeforces & GitHub
     const mergedMap = {};
     [...(lcData?.heatmap || []), ...(cfData?.heatmap || []), ...(ghData?.heatmap || [])].forEach(
         ({ date, count }) => {
@@ -482,7 +562,7 @@ app.get("/api/stats", async (req, res) => {
     );
     const unifiedHeatmap = build140DayArray(mergedMap);
 
-    res.json({
+    const responsePayload = {
         lastUpdated: new Date().toISOString(),
         summary: {
             totalSolved,
@@ -501,7 +581,11 @@ app.get("/api/stats", async (req, res) => {
             gfg: gfgData,
             hackerrank: hrData
         }
-    });
+    };
+
+    setCachedStats(cacheKey, responsePayload);
+    res.set("X-Kodo-Cache", "MISS");
+    return res.json(responsePayload);
 });
 
 const PORT = process.env.PORT || 4000;
